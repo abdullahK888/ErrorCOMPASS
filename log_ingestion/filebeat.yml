@@ -1,0 +1,16 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /logs/app.log
+
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  index: "errorcompass-logs-%{+yyyy.MM.dd}"
+
+setup.kibana:
+  host: "kibana:5601"
+
+setup.ilm.enabled: false
+setup.template.name: "errorcompass"
+setup.template.pattern: "errorcompass-*"

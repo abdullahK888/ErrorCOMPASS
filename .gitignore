@@ -12,6 +12,7 @@ build/
 # Logs
 *.log
 logs.txt
+logs/
 
 # Environment
 .env
@@ -32,3 +33,6 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Elastic data
+es-data/
