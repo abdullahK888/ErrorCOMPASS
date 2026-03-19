@@ -11,7 +11,13 @@ def fetch_recent_logs():
     query = {
         "size": 50,
         "sort": [{"@timestamp": "desc"}],
-        "query": {"range": {"@timestamp": {"gte": "now-2m"}}}
+        "query": {
+            "range": {
+                "@timestamp": {
+                    "gte": "now-2m"
+                }
+            }
+        }
     }
     res = requests.post(
         f"{ELASTICSEARCH_HOST}/errorcompass-*/_search",
@@ -31,32 +37,45 @@ def analyze_with_groq(logs):
 Logs:
 {log_text}
 
-Respond in JSON format only, no extra text:
+Respond in JSON format:
 {{"summary": "...", "issues": ["...", "...", "..."], "recommendations": ["...", "...", "..."], "severity": "ok|warning|critical"}}"""
 
     res = requests.post(
         "https://api.groq.com/openai/v1/chat/completions",
-        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json"
+        },
         json={
-            "model": "llama3-8b-8192",
+            "model": "llama-3.3-70b-versatile",
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.3
         }
     )
-    return res.json()["choices"][0]["message"]["content"]
+    response = res.json()
+    print("Groq response:", response)
+    return response["choices"][0]["message"]["content"]
 
 def save_insight(insight_text):
     try:
-        insight = json.loads(insight_text)
+        # Strip markdown code blocks if present
+        clean = insight_text.strip()
+        if clean.startswith("```"):
+            clean = clean.split("```")[1]
+            if clean.startswith("json"):
+                clean = clean[4:]
+        insight = json.loads(clean.strip())
     except:
         insight = {"summary": insight_text, "severity": "unknown"}
+
     insight["@timestamp"] = datetime.now(timezone.utc).isoformat()
+
     requests.post(
         f"{ELASTICSEARCH_HOST}/errorcompass-insights/_doc",
         json=insight,
         headers={"Content-Type": "application/json"}
     )
-    print(f"[{insight['@timestamp']}] Insight saved: {insight.get('summary', '')}")
+    print(f"[{insight['@timestamp']}] Insight saved: {insight.get('summary', '')} | Severity: {insight.get('severity', '')}")
 
 if __name__ == "__main__":
     print("AI Analysis service started")
